@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registre Étudiant · Blockchain</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #2a2a3a;
+      --accent: #7c3aed;
+      --accent2: #06d6a0;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,58,237,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,58,237,0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    /* HEADER */
+    header {
+      text-align: center;
+      padding: 3rem 0 2.5rem;
+      position: relative;
+    }
+
+    .chain-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.4);
+      color: #a78bfa;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      padding: 0.3rem 0.8rem;
+      border-radius: 100px;
+      margin-bottom: 1.2rem;
+      letter-spacing: 0.05em;
+    }
+
+    .chain-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.8); }
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    header h1 span {
+      background: linear-gradient(135deg, #7c3aed, #06d6a0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.8rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* CONTRACT INFO */
+    .contract-info {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .contract-addr {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+    }
+
+    .contract-addr a {
+      color: var(--accent2);
+      text-decoration: none;
+    }
+    .contract-addr a:hover { text-decoration: underline; }
+
+    /* WALLET SECTION */
+    .wallet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 2rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .wallet-status {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: background 0.3s;
+    }
+    .status-dot.connected { background: var(--accent2); animation: pulse 2s infinite; }
+
+    #wallet-addr {
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    .btn-connect {
+      background: linear-gradient(135deg, var(--accent), #5b21b6);
+      color: white;
+      border: none;
+      padding: 0.6rem 1.4rem;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-connect:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-connect:active { transform: translateY(0); }
+    .btn-connect:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* GRID LAYOUT */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.8rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      color: var(--text);
+    }
+
+    .card h2 .icon {
+      display: inline-block;
+      margin-right: 0.5rem;
+    }
+
+    /* FORM */
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    input {
+      width: 100%;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+    }
+
+    input::placeholder { color: var(--muted); }
+
+    .fee-notice {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(245,158,11,0.1);
+      border: 1px solid rgba(245,158,11,0.3);
+      color: var(--warning);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      margin-bottom: 1.2rem;
+    }
+
+    .btn-save {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent2), #059669);
+      color: #0a0a0f;
+      border: none;
+      padding: 0.85rem;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+    .btn-save:hover { opacity: 0.85; transform: translateY(-1px); }
+    .btn-save:active { transform: translateY(0); }
+    .btn-save:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* STATUS MESSAGE */
+    #status-msg {
+      margin-top: 1rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      display: none;
+      word-break: break-all;
+      line-height: 1.6;
+    }
+    #status-msg.info { background: rgba(124,58,237,0.1); border: 1px solid rgba(124,58,237,0.3); color: #a78bfa; display: block; }
+    #status-msg.success { background: rgba(6,214,160,0.1); border: 1px solid rgba(6,214,160,0.3); color: var(--accent2); display: block; }
+    #status-msg.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; display: block; }
+
+    /* STATS */
+    .stats-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: rgba(124,58,237,0.08);
+      border: 1px solid rgba(124,58,237,0.2);
+      border-radius: 10px;
+      padding: 0.8rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-top: 0.2rem;
+    }
+
+    /* STUDENT LIST */
+    #student-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    #student-list::-webkit-scrollbar { width: 4px; }
+    #student-list::-webkit-scrollbar-track { background: transparent; }
+    #student-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .student-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .student-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      background: rgba(124,58,237,0.1);
+      border: 1px solid rgba(124,58,237,0.2);
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .student-info { flex: 1; }
+
+    .student-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .student-meta {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .btn-refresh {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      margin-bottom: 1rem;
+    }
+    .btn-refresh:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .tx-link {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--accent2);
+      text-decoration: none;
+    }
+    .tx-link:hover { text-decoration: underline; }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="chain-badge">
+      <span class="chain-dot"></span>
+      Polygon Amoy Testnet · Chain ID 80002
+    </div>
+    <h1>Registre <span>Étudiant</span><br>Blockchain</h1>
+    <p>Enregistrement immuable sur la blockchain Polygon</p>
+    <div class="contract-info">
+      <div class="contract-addr">
+        Contrat :
+        <a href="https://amoy.polygonscan.com/address/0xC972f4F336CC7FE2b222239a8337761FB3d30eA2" target="_blank">
+          0xC972f4F3...30eA2
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- WALLET BAR -->
+  <div class="wallet-bar">
+    <div class="wallet-status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="wallet-status-text">Non connecté</span>
+      <span id="wallet-addr"></span>
+    </div>
+    <button class="btn-connect" id="btn-connect" onclick="connectWallet()">
+      🦊 Connecter MetaMask
+    </button>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+
+    <!-- FORM CARD -->
+    <div class="card">
+      <h2><span class="icon">✍️</span> Inscrire un Étudiant</h2>
+
+      <div class="fee-notice">
+        ⚠️ Frais d'inscription : <strong>&nbsp;0.001 POL</strong>
+      </div>
+
+      <div class="field">
+        <label>Nom</label>
+        <input type="text" id="input-nom" placeholder="Ex: Dupont" />
+      </div>
+
+      <div class="field">
+        <label>Prénom</label>
+        <input type="text" id="input-prenom" placeholder="Ex: Alice" />
+      </div>
+
+      <div class="field">
+        <label>Âge</label>
+        <input type="number" id="input-age" placeholder="Ex: 21" min="1" max="120" />
+      </div>
+
+      <button class="btn-save" id="btn-save" onclick="saveEtudiant()" disabled>
+        💾 Enregistrer sur la Blockchain
+      </button>
+
+      <div id="status-msg"></div>
+    </div>
+
+    <!-- LIST CARD -->
+    <div class="card">
+      <div class="card-header">
+        <h2 style="margin-bottom:0"><span class="icon">🎓</span> Étudiants</h2>
+        <button class="btn-refresh" onclick="loadEtudiants()">
+          🔄 Actualiser
+        </button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-value" id="nb-etudiants">—</div>
+          <div class="stat-label">Inscrits</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" style="font-size:1rem">0.001</div>
+          <div class="stat-label">POL / inscription</div>
+        </div>
+      </div>
+
+      <div id="student-list">
+        <div class="empty-state">Connecte MetaMask<br>pour voir les étudiants</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer style="margin-top:2rem">
+    <p>
+      Contrat vérifié sur
+      <a href="https://amoy.polygonscan.com/address/0xC972f4F336CC7FE2b222239a8337761FB3d30eA2" target="_blank">PolygonScan Amoy</a>
+      · Faucet :
+      <a href="https://faucet.polygon.technology" target="_blank">faucet.polygon.technology</a>
+    </p>
+  </footer>
+
+</div>
+
+<!-- ETHERS.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+
+<script>
+  const CONTRACT_ADDRESS = "0xC972f4F336CC7FE2b222239a8337761FB3d30eA2";
+  const CHAIN_ID = 80002;
+  const ABI = [
+    {"inputs":[],"name":"afficher","outputs":[{"components":[{"internalType":"string","name":"nom","type":"string"},{"internalType":"string","name":"prenom","type":"string"},{"internalType":"uint256","name":"age","type":"uint256"}],"internalType":"struct Etudiant.EtudiantInfo[]","name":"","type":"tuple[]"}],"stateMutability":"view","type":"function"},
+    {"inputs":[],"name":"cout","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+    {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"etudiants","outputs":[{"internalType":"string","name":"nom","type":"string"},{"internalType":"string","name":"prenom","type":"string"},{"internalType":"uint256","name":"age","type":"uint256"}],"stateMutability":"view","type":"function"},
+    {"inputs":[],"name":"getNombre","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+    {"inputs":[{"internalType":"string","name":"_nom","type":"string"},{"internalType":"string","name":"_prenom","type":"string"},{"internalType":"uint256","name":"_age","type":"uint256"}],"name":"save","outputs":[],"stateMutability":"payable","type":"function"}
+  ];
+
+  let provider, signer, contract;
+
+  function setStatus(msg, type = 'info') {
+    const el = document.getElementById('status-msg');
+    el.className = type;
+    el.innerHTML = msg;
+  }
+
+  function shortenAddr(addr) {
+    return addr.slice(0, 6) + '...' + addr.slice(-4);
+  }
+
+  async function connectWallet() {
+    const btn = document.getElementById('btn-connect');
+    if (!window.ethereum) {
+      alert("MetaMask n'est pas installé ! Installe-le sur metamask.io");
+      return;
+    }
+
+    try {
+      btn.disabled = true;
+      btn.textContent = 'Connexion...';
+
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+      // Check / switch to Amoy
+      const chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+      if (parseInt(chainHex, 16) !== CHAIN_ID) {
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: '0x' + CHAIN_ID.toString(16) }]
+          });
+        } catch (e) {
+          if (e.code === 4902) {
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: '0x' + CHAIN_ID.toString(16),
+                chainName: 'Polygon Amoy Testnet',
+                nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+                rpcUrls: ['https://rpc-amoy.polygon.technology'],
+                blockExplorerUrls: ['https://amoy.polygonscan.com']
+              }]
+            });
+          }
+        }
+      }
+
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+      // Update UI
+      const addr = await signer.getAddress();
+      document.getElementById('status-dot').classList.add('connected');
+      document.getElementById('wallet-status-text').textContent = 'Connecté ·';
+      document.getElementById('wallet-addr').textContent = shortenAddr(addr);
+      btn.textContent = '✅ Connecté';
+      btn.disabled = true;
+
+      document.getElementById('btn-save').disabled = false;
+      await loadEtudiants();
+
+    } catch (err) {
+      console.error(err);
+      btn.disabled = false;
+      btn.textContent = '🦊 Connecter MetaMask';
+      alert('Erreur de connexion : ' + (err.message || err));
+    }
+  }
+
+  async function loadEtudiants() {
+    if (!contract) return;
+    const listEl = document.getElementById('student-list');
+    const nbEl = document.getElementById('nb-etudiants');
+    listEl.innerHTML = '<div class="empty-state">Chargement...</div>';
+
+    try {
+      const etudiants = await contract.afficher();
+      const nb = etudiants.length;
+      nbEl.textContent = nb;
+
+      if (nb === 0) {
+        listEl.innerHTML = '<div class="empty-state">Aucun étudiant enregistré</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      etudiants.forEach((et, i) => {
+        const div = document.createElement('div');
+        div.className = 'student-card';
+        div.innerHTML = `
+          <div class="student-num">#${i + 1}</div>
+          <div class="student-info">
+            <div class="student-name">${et.nom} ${et.prenom}</div>
+            <div class="student-meta">Âge : ${et.age} ans</div>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+
+    } catch (err) {
+      console.error(err);
+      listEl.innerHTML = '<div class="empty-state">Erreur de chargement</div>';
+    }
+  }
+
+  async function saveEtudiant() {
+    const nom = document.getElementById('input-nom').value.trim();
+    const prenom = document.getElementById('input-prenom').value.trim();
+    const age = parseInt(document.getElementById('input-age').value);
+    const btn = document.getElementById('btn-save');
+
+    if (!nom || !prenom || !age || age < 1) {
+      setStatus('⚠️ Remplis tous les champs correctement.', 'error');
+      return;
+    }
+
+    if (!contract) {
+      setStatus('⚠️ Connecte MetaMask d\'abord.', 'error');
+      return;
+    }
+
+    try {
+      btn.disabled = true;
+      btn.textContent = '⏳ Transaction en cours...';
+      setStatus('🔄 En attente de confirmation MetaMask...', 'info');
+
+      const cout = await contract.cout();
+      const tx = await contract.save(nom, prenom, BigInt(age), { value: cout });
+
+      setStatus(`📡 Transaction envoyée...<br><a class="tx-link" href="https://amoy.polygonscan.com/tx/${tx.hash}" target="_blank">Voir sur PolygonScan ↗</a>`, 'info');
+
+      await tx.wait();
+
+      setStatus(`✅ Étudiant enregistré avec succès !<br><a class="tx-link" href="https://amoy.polygonscan.com/tx/${tx.hash}" target="_blank">🔗 Voir la transaction ↗</a>`, 'success');
+
+      // Reset form
+      document.getElementById('input-nom').value = '';
+      document.getElementById('input-prenom').value = '';
+      document.getElementById('input-age').value = '';
+
+      // Reload list
+      await loadEtudiants();
+
+    } catch (err) {
+      console.error(err);
+      const msg = err?.reason || err?.message || 'Erreur inconnue';
+      setStatus('❌ Erreur : ' + msg, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '💾 Enregistrer sur la Blockchain';
+    }
+  }
+
+  // Listen for account changes
+  if (window.ethereum) {
+    window.ethereum.on('accountsChanged', () => location.reload());
+    window.ethereum.on('chainChanged', () => location.reload());
+  }
+</script>
+</body>
+</html>
